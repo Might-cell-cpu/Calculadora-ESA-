@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Notas Ponderadas</title>
+    <!-- Carrega Tailwind CSS para estilização -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Estilos customizados para a fonte Inter e o layout de entrada */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            /* Fundo com gradiente suave */
+            background: linear-gradient(135deg, #e0f2fe 0%, #ffffff 100%);
+            /* REMOVIDO: qualquer restrição de altura (ex: min-h-screen) para garantir rolagem. */
+        }
+        /* Oculta as setas em inputs de número */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield; /* Firefox */
+        }
+    </style>
+    <script>
+        // Configuração do Tailwind (cores e sombras aprimoradas)
+        tailwind.config = {
+          theme: {
+            extend: {
+              colors: {
+                'primary': '#0a4980', /* Azul Marinho Profundo */
+                'secondary': '#3b82f6', /* Azul Claro para Destaque */
+              }
+            }
+          }
+        }
+    </script>
+</head>
+<!--
+    AJUSTE PARA SCROLL:
+    Removida a classe 'flex justify-center' do body para evitar que o layout tente
+    centralizar o conteúdo verticalmente em 100% da tela, o que impede a rolagem.
+    Usamos apenas 'container mx-auto' e padding para centralizar o conteúdo da calculadora.
+-->
+<body class="bg-gray-50/50">
+
+    <div class="container mx-auto px-4 py-12 md:py-20">
+        <!-- Contêiner principal da calculadora -->
+        <div class="w-full max-w-3xl mx-auto bg-white shadow-2xl rounded-2xl p-6 md:p-12 border border-blue-100 transition duration-300">
+            
+            <!-- Título e Descrição -->
+            <header class="text-center mb-10">
+                <h1 class="text-4xl font-extrabold text-primary mb-2">
+                    Calculadora de Pesos Acadêmicos
+                </h1>
+                <p class="text-gray-600 text-lg">
+                    Insira a pontuação (escala 0-100) para calcular a nota final ponderada.
+                </p>
+            </header>
+
+            <!-- Definição dos pesos e elementos a serem atualizados -->
+            <script>
+                // Define os pesos de cada componente conforme o pedido
+                const weights = {
+                    'teste': { weight: 0.50, max: 100 * 0.50, label: "Teste (50%)" },
+                    'trabalho-grupo': { weight: 0.10, max: 100 * 0.10, label: "Trabalho de Grupo (10%)" },
+                    'trabalho-individual': { weight: 0.10, max: 100 * 0.10, label: "Trabalho Individual (10%)" },
+                    'trabalho-pratico': { weight: 0.10, max: 100 * 0.10, label: "Trabalho Prático (10%)" },
+                    'observacao-individual': { weight: 0.20, max: 100 * 0.20, label: "Observação Individual (20%)" }
+                };
+
+                // Função para formatar o número com duas casas decimais e vírgula
+                function formatNumber(num) {
+                    // Garante que o número é um float antes de formatar
+                    if (isNaN(num)) return '0,00';
+                    return num.toFixed(2).replace('.', ',');
+                }
+
+                // Função principal para calcular e atualizar a nota
+                function calculateScore() {
+                    let totalWeightedScore = 0;
+
+                    // Loopa por todos os pesos definidos
+                    for (const id in weights) {
+                        const { weight } = weights[id];
+                        
+                        const inputElement = document.getElementById(id);
+                        const resultElement = document.getElementById(`result-${id}`);
+                        
+                        // 1. Pega o valor, tratando vazio/nulo como 0
+                        let score = parseFloat(inputElement.value) || 0;
+                        
+                        // 2. Garante que a nota esteja entre 0 e 100 (CORREÇÃO DE BUG de valores extremos)
+                        if (score > 100) {
+                            score = 100;
+                            inputElement.value = 100;
+                        } else if (score < 0) {
+                            score = 0;
+                            inputElement.value = 0;
+                        }
+                        
+                        // 3. Garante que o input seja tratado como string para evitar NaN no DOM se o campo estiver vazio
+                        if (inputElement.value === "") {
+                             score = 0;
+                        }
+
+                        // 4. Calcula o valor ponderado
+                        // Arredondamento para evitar problemas de precisão do float (CORREÇÃO DE BUG de precisão)
+                        const weightedValue = Math.round((score * weight) * 100) / 100; 
+                        
+                        // 5. Adiciona ao total
+                        totalWeightedScore += weightedValue;
+                        
+                        // 6. Atualiza a exibição
+                        resultElement.textContent = formatNumber(weightedValue); 
+                    }
+                    
+                    // Total final, arredondado para duas casas
+                    totalWeightedScore = Math.round(totalWeightedScore * 100) / 100;
+
+                    // Atualiza a nota final
+                    const totalElement = document.getElementById('total-score');
+                    totalElement.textContent = formatNumber(totalWeightedScore);
+                    
+                    // Atualiza o feedback visual da nota final
+                    const feedbackBox = document.getElementById('final-score-box');
+                    // Remove todas as classes de estado anteriores
+                    feedbackBox.classList.remove('bg-gray-100', 'bg-green-100', 'bg-red-100', 'border-gray-300', 'border-green-500', 'border-red-500');
+
+                    if (totalWeightedScore >= 60) {
+                        // Verde para sucesso
+                        totalElement.classList.remove('text-red-600', 'text-gray-800');
+                        totalElement.classList.add('text-green-600');
+                        feedbackBox.classList.add('bg-green-100', 'border-green-500');
+                    } else if (totalWeightedScore > 0) {
+                        // Vermelho/Laranja para atenção
+                        totalElement.classList.remove('text-green-600', 'text-gray-800');
+                        totalElement.classList.add('text-red-600');
+                        feedbackBox.classList.add('bg-red-100', 'border-red-500');
+                    } else {
+                        // Cinza para neutro/início
+                        totalElement.classList.remove('text-green-600', 'text-red-600');
+                        totalElement.classList.add('text-gray-800');
+                        feedbackBox.classList.add('bg-gray-100', 'border-gray-300');
+                    }
+                }
+
+                // Define o máximo teórico em todas as linhas para clareza
+                window.onload = function() {
+                    for (const id in weights) {
+                        const maxElement = document.getElementById(`max-${id}`);
+                        if (maxElement) {
+                           maxElement.textContent = formatNumber(weights[id].max);
+                        }
+                    }
+                    calculateScore(); // Inicializa o cálculo com 0s
+                };
+
+            </script>
+
+            <!-- Tabela/Grid de Input e Resultados -->
+            <div class="space-y-4">
+                <!-- Cabeçalhos da Tabela (Colunas) -->
+                <div class="grid grid-cols-5 gap-4 font-bold text-gray-700 border-b-2 border-primary/20 pb-3 text-sm md:text-base">
+                    <div class="col-span-2">Componente (Peso)</div>
+                    <div class="col-span-1 text-center">Sua Nota (0-100)</div>
+                    <div class="col-span-1 text-right">Máximo Ponderado</div>
+                    <div class="col-span-1 text-right">Pontuação Ponderada</div>
+                </div>
+
+                <!-- Template para gerar as linhas de input de forma dinâmica -->
+                <template id="input-row-template">
+                    <div class="grid grid-cols-5 gap-4 items-center py-3 border-b border-gray-100 hover:bg-blue-50/50 transition duration-100">
+                        <!-- Nome do Componente e Peso -->
+                        <label class="col-span-2 font-semibold text-gray-700 text-sm md:text-base"></label> 
+                        
+                        <!-- Campo de Input -->
+                        <div class="col-span-1 flex items-center justify-center">
+                            <input type="number" oninput="calculateScore()" min="0" max="100" placeholder="0" class="w-full p-2 border border-gray-300 rounded-lg text-center bg-white shadow-sm focus:ring-secondary focus:border-secondary transition duration-150 text-base">
+                        </div>
+
+                        <!-- Máximo Ponderado -->
+                        <div class="col-span-1 text-right text-sm text-gray-500 italic">
+                            <span class="max-result">0,00</span>
+                        </div>
+
+                        <!-- Resultado Ponderado Calculado -->
+                        <div class="col-span-1 text-right text-lg font-bold text-gray-800">
+                            <span class="weighted-result">0,00</span>
+                        </div>
+                    </div>
+                </template>
+                
+                <script>
+                    // Script para popular as linhas usando a template e os dados 'weights'
+                    const container = document.querySelector('.space-y-4');
+                    const template = document.getElementById('input-row-template').content;
+
+                    for (const id in weights) {
+                        const item = weights[id];
+                        const clone = document.importNode(template, true);
+                        
+                        // 1. Configurar a Label
+                        const label = clone.querySelector('label');
+                        label.setAttribute('for', id);
+                        label.textContent = item.label;
+
+                        // 2. Configurar o Input
+                        const input = clone.querySelector('input');
+                        input.id = id;
+                        input.setAttribute('placeholder', `Ex: 85`);
+
+                        // 3. Configurar o Máximo Ponderado
+                        const maxSpan = clone.querySelector('.max-result');
+                        maxSpan.id = `max-${id}`;
+
+                        // 4. Configurar o Span de Resultado Ponderado
+                        const resultSpan = clone.querySelector('.weighted-result');
+                        resultSpan.id = `result-${id}`;
+
+                        container.appendChild(clone);
+                    }
+                </script>
+            </div>
+
+            <!-- Resultado Final - Destaque -->
+            <div id="final-score-box" class="mt-10 p-6 md:p-8 rounded-xl shadow-inner border-2 bg-gray-100 border-gray-300 transition duration-300">
+                <div class="flex flex-col md:flex-row justify-between items-center">
+                    <h2 class="text-2xl md:text-3xl font-extrabold text-primary mb-4 md:mb-0">Nota Total (Soma Ponderada):</h2>
+                    <div class="text-5xl font-black transition duration-300" id="total-score">0,00</div>
+                </div>
+            </div>
+            
+            <!-- Observação -->
+            <footer class="mt-8">
+                <p class="text-sm text-gray-500 text-center italic">
+                    O cálculo considera a pontuação de 0 a 100, aplicando os pesos definidos. A barra de rolagem deve funcionar corretamente, permitindo navegar pelo conteúdo.
+                </p>
+            </footer>
+
+        </div>
+    </div>
+
+</body>
+</html>
